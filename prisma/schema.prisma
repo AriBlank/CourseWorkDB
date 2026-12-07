@@ -1,0 +1,119 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  customerId        Int      @id @default(autoincrement())
+  firstName         String   @db.VarChar(100)
+  lastName          String   @db.VarChar(100)
+  email             String   @unique @db.VarChar(150)
+  phone             String?  @unique @db.VarChar(30)
+  passwordHash      String   @db.VarChar(255)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  orders            Order[]
+  reviews           Review[]
+
+  @@map("customers")
+}
+
+model Category {
+  categoryId        Int      @id @default(autoincrement())
+  categoryName      String   @unique @db.VarChar(100)
+  description       String?  @db.Text
+  createdAt         DateTime @default(now())
+
+  goods             Good[]
+
+  @@map("categories")
+}
+
+model Good {
+  goodId            Int      @id @default(autoincrement())
+  categoryId        Int
+  goodName          String   @db.VarChar(150)
+  goodPrice         Decimal  @db.Decimal(12, 2)
+  goodDescription   String?  @db.Text
+  goodQuantity      Int      @default(0)
+  goodStatus        String   @default("In Stock") @db.VarChar(30)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category          Category    @relation(fields: [categoryId], references: [categoryId])
+  orderItems        OrderItem[]
+  reviews           Review[]
+
+  @@index([categoryId])
+  @@index([goodName])
+  @@map("goods")
+}
+
+model Order {
+  orderId           Int      @id @default(autoincrement())
+  customerId        Int
+  orderDate         DateTime @default(now())
+  orderStatus       String   @default("Pending") @db.VarChar(30)
+  orderDeliveryPlace String  @db.VarChar(255)
+
+  customer          Customer    @relation(fields: [customerId], references: [customerId])
+  orderItems        OrderItem[]
+  payments          Payment[]
+
+  @@index([customerId, orderDate])
+  @@map("orders")
+}
+
+model OrderItem {
+  orderId           Int
+  goodId            Int
+  quantity          Int
+  priceAtPurchase   Decimal  @db.Decimal(12, 2)
+
+  order             Order    @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  good              Good     @relation(fields: [goodId], references: [goodId])
+
+  @@id([orderId, goodId])
+  @@map("order_items")
+}
+
+model Payment {
+  paymentId         Int      @id @default(autoincrement())
+  orderId           Int
+  paymentAmount     Decimal  @db.Decimal(12, 2)
+  paymentMethod     String   @db.VarChar(50)
+  paymentStatus     String   @default("Pending") @db.VarChar(30)
+  paymentDate       DateTime @default(now())
+
+  order             Order    @relation(fields: [orderId], references: [orderId])
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Review {
+  customerId        Int
+  goodId            Int
+  rating            Int
+  comment           String?  @db.Text
+  createdAt         DateTime @default(now())
+
+  customer          Customer @relation(fields: [customerId], references: [customerId])
+  good              Good     @relation(fields: [goodId], references: [goodId])
+
+  @@id([customerId, goodId])
+  @@index([goodId])
+  @@map("reviews")
+}
