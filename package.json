@@ -3,29 +3,23 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-"scripts": {
-  "test": "vitest run",
-  "test:unit": "vitest run tests/unit",
-  "test:integration": "vitest run test/integration",
-  "test:db:migrate": "DATABASE_URL=\"postgresql://postgres:postgres@localhost:5433/shop_test?schema=public\" prisma migrate deploy"
-},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@faker-js/faker": "^10.6.0",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",
     "pg": "^8.23.1"
-  },
-  "type": "module"
+  }
 }
