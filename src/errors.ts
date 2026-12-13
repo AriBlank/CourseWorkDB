@@ -1,4 +1,4 @@
-/** Базовий клас для всіх наших помилок. */
+/** Базовий клас для всіх помилок */
 export class AppError extends Error {
   constructor(message: string) {
     super(message);
@@ -6,12 +6,20 @@ export class AppError extends Error {
   }
 }
 
-/** Вхідні дані не пройшли валідацію. */
+/** Вхідні дані не пройшли валідацію */
 export class ValidationError extends AppError {
   constructor(public readonly details: string[]) {
     super(`Validation failed: ${details.join("; ")}`);
   }
 }
 
-/** Потрібну сутність не знайдено. */
+/** Потрібну сутність не знайдено */
 export class NotFoundError extends AppError {}
+
+
+/** Товар із такою назвою вже є в цій категорії */
+export class DuplicateGoodError extends AppError {
+  constructor(goodName: string, categoryName: string) {
+    super(`Good "${goodName}" already exists in category "${categoryName}"`);
+  }
+}
