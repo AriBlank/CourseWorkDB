@@ -23,3 +23,10 @@ export class DuplicateGoodError extends AppError {
     super(`Good "${goodName}" already exists in category "${categoryName}"`);
   }
 }
+
+/** Коли одночасно змінюють дані товару */
+export class ConcurrentUpdateError extends AppError {
+  constructor(goodId: number) {
+    super(`The good ${goodId} was modified concurrently while you were working. Please reload the current state and try the operation again.`);
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "../../src/errors";
-import { type CreateGoodInput, validateCreateGood } from "../../src/validators/goodValidator";
+import { type CreateGoodInput, type UpdateGoodInput, validateCreateGood, validateUpdateGood } from "../../src/validators/goodValidator";
 
 const valid = { goodName: "Кобзар", goodPrice: 320, categoryName: "Книги" };
 
@@ -143,5 +143,68 @@ describe("validateCreateGood", () => {
     it("puts a clear message in the error", () => {
       expect(() => run({ goodPrice: -1 })).toThrow("Good price cannot be negative");
     });
+  });
+});
+
+const validUpdate = { goodId: 1, expectedUpdatedAt: new Date("2026-12-13T10:00:00Z"), newPrice: 100 };
+
+const runUpdate = (override: Partial<UpdateGoodInput> = {}) =>
+  validateUpdateGood({ ...validUpdate, ...override });
+
+describe("validateUpdateGood", () => {
+  it("accepts a request with only a new price", () => {
+    const result = runUpdate();
+    expect(result.newPrice).toBe(100);
+    expect(result.newQuantity).toBeUndefined();
+  });
+
+  it("accepts a request with only a new quantity", () => {
+    const result = runUpdate({ newPrice: undefined, newQuantity: 5 });
+    expect(result.newPrice).toBeUndefined();
+    expect(result.newQuantity).toBe(5);
+  });
+
+  it("accepts quantity 0 (zero is not 'not provided')", () => {
+    expect(runUpdate({ newPrice: undefined, newQuantity: 0 }).newQuantity).toBe(0);
+  });
+
+  it("accepts price 0", () => {
+    expect(() => runUpdate({ newPrice: 0 })).not.toThrow();
+  });
+
+  it("accepts price 19.99", () => {
+    expect(() => runUpdate({ newPrice: 19.99 })).not.toThrow();
+  });
+
+  it("throws if neither price nor quantity is provided", () => {
+    expect(() => runUpdate({ newPrice: undefined })).toThrow(ValidationError);
+  });
+
+  it.each([0, -1, 1.5])("throws if the good id is %s", (goodId) => {
+    expect(() => runUpdate({ goodId })).toThrow(ValidationError);
+  });
+
+  it("throws if the expected date is invalid", () => {
+    expect(() => runUpdate({ expectedUpdatedAt: new Date("abc") })).toThrow(ValidationError);
+  });
+
+  it("throws if the price is negative", () => {
+    expect(() => runUpdate({ newPrice: -1 })).toThrow(ValidationError);
+  });
+
+  it("throws if the price has more than 2 decimal places", () => {
+    expect(() => runUpdate({ newPrice: 10.123 })).toThrow(ValidationError);
+  });
+
+  it("throws if the price is NaN", () => {
+    expect(() => runUpdate({ newPrice: Number.NaN })).toThrow(ValidationError);
+  });
+
+  it("throws if the quantity is negative", () => {
+    expect(() => runUpdate({ newPrice: undefined, newQuantity: -5 })).toThrow(ValidationError);
+  });
+
+  it("throws if the quantity is not an integer", () => {
+    expect(() => runUpdate({ newPrice: undefined, newQuantity: 1.5 })).toThrow(ValidationError);
   });
 });
