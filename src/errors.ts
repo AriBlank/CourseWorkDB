@@ -37,3 +37,10 @@ export class OrderNotDeletableError extends AppError {
     super(`Order ${orderId} cannot be deleted: ${reason}`);
   }
 }
+
+//корисувач не активний
+export class CustomerInactiveError extends AppError {
+    constructor(customerId: number) {
+        super(`Customer "${customerId}" is inactive`);
+    }
+}
