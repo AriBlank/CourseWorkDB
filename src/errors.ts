@@ -30,3 +30,10 @@ export class ConcurrentUpdateError extends AppError {
     super(`The good ${goodId} was modified concurrently while you were working. Please reload the current state and try the operation again.`);
   }
 }
+
+/* Замовлення не можна видалити (не скасоване або є оплачений платіж) */
+export class OrderNotDeletableError extends AppError {
+  constructor(orderId: number, reason: string) {
+    super(`Order ${orderId} cannot be deleted: ${reason}`);
+  }
+}
