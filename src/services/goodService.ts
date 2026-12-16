@@ -1,7 +1,15 @@
 import { prisma } from "../db";
 import { ConcurrentUpdateError, DuplicateGoodError, NotFoundError } from "../errors";
-import { findOrCreateCategory } from "../repositories/categoryRepository";
-import { createGood, findGood, findGoodById, updateGoodIfUnchanged } from "../repositories/goodRepository";
+import { findCategory, findOrCreateCategory } from "../repositories/categoryRepository";
+import {
+  countGoodsInCategory,
+  createGood,
+  findGood,
+  findGoodById,
+  findGoodsPage,
+  updateGoodIfUnchanged,
+} from "../repositories/goodRepository";
+import { type ListGoodsInput, validateListGoodsInput } from "../validators/queryValidator";
 import {
   type CreateGoodInput,
   type UpdateGoodInput,
@@ -10,11 +18,11 @@ import {
 } from "../validators/goodValidator";
 
 export async function createGoodWithCategory(input: CreateGoodInput) {
-  // 1. Перевірка й очищення даних. Це ДО транзакції
+  // валідація
   const data = validateCreateGood(input);
 
   return prisma.$transaction(async (tx) => {
-    // 2. Знайти категорію або створити нову
+    // чи існує категорія
     const category = await findOrCreateCategory(tx, data.categoryName, data.categoryDescription);
 
     // 3. Чи є вже такий товар у цій категорії?
@@ -39,11 +47,11 @@ export async function createGoodWithCategory(input: CreateGoodInput) {
 }
 
 export async function updateGood(input: UpdateGoodInput) {
-  // 1. Валідація до транзакції
+  // валідація
   const data = validateUpdateGood(input);
 
   return prisma.$transaction(async (tx) => {
-    // 2. Читаємо поточний стан: чи існує товар
+    // чи існує товар
     const current = await findGoodById(tx, data.goodId);
     if (!current) {
       throw new NotFoundError(`Good ${data.goodId} not found`);
@@ -62,5 +70,34 @@ export async function updateGood(input: UpdateGoodInput) {
 
     // 5. Повертаємо свіжий стан (з новим статусом від тригера й новим updatedAt)
     return findGoodById(tx, data.goodId);
+  });
+}
+
+export async function listGoodsByCategory(input: ListGoodsInput) {
+  // 1. Валідація до транзакції
+  const data = validateListGoodsInput(input);
+
+  return prisma.$transaction(async (tx) => {
+    // 2. Чи існує категорія?
+    const category = await findCategory(tx, data.categoryId);
+    if (!category) {
+      throw new NotFoundError(`Category ${data.categoryId} not found`);
+    }
+
+    // 3. Скільки товарів пропустити
+    const skip = (data.page - 1) * data.pageSize;
+
+    // 4. Сторінка товарів і загальна кількість
+    const items = await findGoodsPage(tx, data.categoryId, skip, data.pageSize);
+    const total = await countGoodsInCategory(tx, data.categoryId);
+
+    // 5. Результат
+    return {
+      items,
+      total,
+      page: data.page,
+      pageSize: data.pageSize,
+      totalPages: Math.ceil(total / data.pageSize),
+    };
   });
 }

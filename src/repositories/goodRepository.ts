@@ -9,6 +9,7 @@ export function findGood(
     where: { 
         categoryId,
         goodName: {equals: goodName, mode: "insensitive"},
+        isDeleted: false,
     },
   });
 }
@@ -44,7 +45,39 @@ export function updateGoodIfUnchanged(
   data: { goodPrice?: number; goodQuantity?: number },
 ) {
   return tx.good.updateMany({
-    where: { goodId, updatedAt: expectedUpdatedAt },
+    where: { 
+      goodId, 
+      updatedAt: expectedUpdatedAt,
+      isDeleted: false },
     data,
+  });
+}
+
+export function findGoodsPage(
+  tx: Prisma.TransactionClient,
+  categoryId: number,
+  skip: number,
+  take: number,
+) {
+  return tx.good.findMany({
+    where: { 
+      categoryId,
+      isDeleted: false,
+    },
+    orderBy: [{ goodPrice: "desc" }, { goodId: "asc" }],
+    skip,
+    take,
+  });
+}
+
+export function countGoodsInCategory(
+  tx: Prisma.TransactionClient, 
+  categoryId: number,
+) {
+  return tx.good.count({ 
+    where: { 
+      categoryId,
+      isDeleted: false,
+    } 
   });
 }

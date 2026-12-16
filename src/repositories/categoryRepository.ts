@@ -11,3 +11,12 @@ export function findOrCreateCategory(
     create: { categoryName, description: categoryDescription },
   });
 }
+
+export function findCategory(
+  tx: Prisma.TransactionClient,
+  categoryId: number,
+) {
+  return tx.category.findUnique({
+    where: { categoryId },
+  });
+}
