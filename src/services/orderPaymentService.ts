@@ -56,7 +56,7 @@ export async function createOrderWithPayment(input: CreateOrderInput) {
             const good = goods.find(g => g.goodId === item.goodId);
 
             //перевірка існування товару
-            if (!good) {
+            if (!good || good.isDeleted) {
                 throw new NotFoundError(`Good with ID ${item.goodId} was not found`);
             }
 
