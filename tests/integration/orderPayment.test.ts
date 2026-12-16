@@ -7,7 +7,9 @@ import { Prisma } from "../../generated/prisma/client";
 
 import { prisma } from "../../src/db.js";
 import { createOrderWithPayment } from "../../src/services/orderPaymentService.js";
-import { createOrderRecord } from "../../src/repositories/orderPaymentRepository.js";
+import { createOrderRecord, 
+        decreaseGoodQuantity
+} from "../../src/repositories/orderPaymentRepository.js";
 import { CustomerInactiveError, ValidationError } from "../../src/errors.js";
 import type { CreateOrderInput } from "../../src/validators/orderPaymentValidator.js";
 
@@ -97,6 +99,13 @@ describe("createOrderWithPayment", () => {
         expect(result.payments).toHaveLength(1);
         expect(result.payments[0].paymentAmount.toNumber()).toBe(51);
         expect(result.payments[0].paymentStatus).toBe("Pending");
+
+        //перевірка зменшення кількості товару
+        const updatedGood = await prisma.good.findUnique({
+            where: { goodId }
+        });
+
+        expect(updatedGood?.goodQuantity).toBe(8);
     });
     
     //повернення помилки при неактивному користувачі. зміна статуса користувача на неактивний
@@ -136,10 +145,15 @@ describe("createOrderWithPayment", () => {
     });
 
     //відкат транзакції через помилку під час запису даних до бд
-    it("rolls back order if payment creation fails", async () => {
+    it("rolls back order and stock changes if payment creation fails", async () => {
         await expect(
-            prisma.$transaction(tx =>
-                createOrderRecord(tx, {
+            prisma.$transaction(async tx => {
+
+                //зменшення кількості товару
+                await decreaseGoodQuantity(tx, goodId, 1);
+
+                //спроба створення замовлення з помилковою сумою оплати
+                return createOrderRecord(tx, {
                     customerId,
                     orderDeliveryPlace: "Kyiv",
                     paymentMethod: "Card",
@@ -149,8 +163,8 @@ describe("createOrderWithPayment", () => {
                         quantity: 1,
                         priceAtPurchase: new Prisma.Decimal("25.50")
                     }]
-                })
-            )
+                });
+            })
         ).rejects.toThrow();
 
         //очікування відсутності замовлень
@@ -175,5 +189,12 @@ describe("createOrderWithPayment", () => {
                 }
             }
         })).toBe(0);
+
+        //перевірка відкату зменшення кількості товару
+        const good = await prisma.good.findUnique({
+            where: { goodId }
+        });
+
+        expect(good?.goodQuantity).toBe(10);
     });
 });

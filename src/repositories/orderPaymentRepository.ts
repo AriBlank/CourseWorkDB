@@ -59,13 +59,45 @@ export function createOrderRecord(
         },
 
         include: {
-            customer: true,
+            customer: {
+                select: {
+                    customerId: true,
+                    firstName: true,
+                    lastName: true,
+                    email: true,
+                    phone: true,
+                    isActive: true,
+                    createdAt: true
+                }
+            },
             orderItems: {
                 include: {
                     good: true
                 }
             },
             payments: true
+        }
+    });
+}
+
+//зменшення кількості товару після замовлення
+export function decreaseGoodQuantity(
+    tx: Prisma.TransactionClient,
+    goodId: number,
+    quantity: number
+) {
+    return tx.good.updateMany({
+        where: {
+            goodId,
+            isDeleted: false,
+            goodQuantity: {
+                gte: quantity
+            }
+        },
+        data: {
+            goodQuantity: {
+                decrement: quantity
+            }
         }
     });
 }
