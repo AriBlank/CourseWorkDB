@@ -12,6 +12,18 @@ export function findCustomerById(
     });
 }
 
+// пошук покупця за email
+export function findCustomerByEmail(
+    tx: Prisma.TransactionClient,
+    email: string
+) {
+    return tx.customer.findUnique({
+        where: {
+            email
+        }
+    });
+}
+
 //зміна email з перевіркою поточного стану покупця
 export function updateCustomerEmail(
     tx: Prisma.TransactionClient,
