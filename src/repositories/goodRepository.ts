@@ -33,7 +33,10 @@ export function createGood(
 
 export function findGoodById(tx: Prisma.TransactionClient, goodId: number) {
   return tx.good.findUnique({
-    where: { goodId },
+    where: { 
+      goodId,
+      isDeleted: false
+     },
     include: { category: true },
   });
 }
