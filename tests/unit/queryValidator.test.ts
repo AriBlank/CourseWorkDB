@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "../../src/errors";
-import { type ListGoodsInput, validateListGoodsInput } from "../../src/validators/queryValidator";
+import { type ListGoodsInput, validateListGoodsInput, validateListCustomerOrdersInput } from "../../src/validators/queryValidator";
 
 // Правильні дані: лише обов'язкове поле
 const valid = { categoryId: 5 };
@@ -43,5 +43,39 @@ describe("validateListGoodsInput", () => {
 
   it("throws if the page size is 101 (above the limit)", () => {
     expect(() => run({ pageSize: 101 })).toThrow(ValidationError);
+  });
+});
+
+describe("validateListCustomerOrdersInput", () => {
+  it("applies default page and pageSize", () => {
+    const result = validateListCustomerOrdersInput({ customerId: 1 });
+    expect(result).toEqual({ customerId: 1, page: 1, pageSize: 20 });
+  });
+
+  it("keeps provided values", () => {
+    const result = validateListCustomerOrdersInput({
+      customerId: 3,
+      page: 2,
+      pageSize: 50,
+    });
+    expect(result).toEqual({ customerId: 3, page: 2, pageSize: 50 });
+  });
+
+  it.each([0, -1, 1.5, NaN])("rejects customerId = %s", (customerId) => {
+    expect(() => validateListCustomerOrdersInput({ customerId })).toThrow(
+      ValidationError,
+    );
+  });
+
+  it.each([0, -1, 1.5])("rejects page = %s", (page) => {
+    expect(() =>
+      validateListCustomerOrdersInput({ customerId: 1, page }),
+    ).toThrow(ValidationError);
+  });
+
+  it.each([0, -5, 101, 2.5])("rejects pageSize = %s", (pageSize) => {
+    expect(() =>
+      validateListCustomerOrdersInput({ customerId: 1, pageSize }),
+    ).toThrow(ValidationError);
   });
 });
