@@ -9,6 +9,7 @@ export function findGood(
     where: { 
         categoryId,
         goodName: {equals: goodName, mode: "insensitive"},
+        isDeleted: false,
     },
   });
 }
@@ -44,7 +45,10 @@ export function updateGoodIfUnchanged(
   data: { goodPrice?: number; goodQuantity?: number },
 ) {
   return tx.good.updateMany({
-    where: { goodId, updatedAt: expectedUpdatedAt },
+    where: { 
+      goodId, 
+      updatedAt: expectedUpdatedAt,
+      isDeleted: false },
     data,
   });
 }
@@ -56,7 +60,10 @@ export function findGoodsPage(
   take: number,
 ) {
   return tx.good.findMany({
-    where: { categoryId },
+    where: { 
+      categoryId,
+      isDeleted: false,
+    },
     orderBy: [{ goodPrice: "desc" }, { goodId: "asc" }],
     skip,
     take,
@@ -68,6 +75,9 @@ export function countGoodsInCategory(
   categoryId: number,
 ) {
   return tx.good.count({ 
-    where: { categoryId } 
+    where: { 
+      categoryId,
+      isDeleted: false,
+    } 
   });
 }
