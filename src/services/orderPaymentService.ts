@@ -11,6 +11,7 @@ import {
 import {
     findCustomerById,
     findGoodsByIds,
+    decreaseGoodQuantity,
     createOrderRecord
 } from "../repositories/orderPaymentRepository.js";
 
@@ -56,7 +57,7 @@ export async function createOrderWithPayment(input: CreateOrderInput) {
             const good = goods.find(g => g.goodId === item.goodId);
 
             //перевірка існування товару
-            if (!good) {
+            if (!good || good.isDeleted) {
                 throw new NotFoundError(`Good with ID ${item.goodId} was not found`);
             }
 
@@ -68,6 +69,19 @@ export async function createOrderWithPayment(input: CreateOrderInput) {
             //перевірка достатньої кількості
             if (good.goodQuantity < item.quantity) {
                 throw new ValidationError([`Not enough quantity of "${good.goodName}". Available: ${good.goodQuantity}, requested: ${item.quantity}`]);
+            }
+
+            //зменшення кількості товару після покупки
+            const updateResult = await decreaseGoodQuantity(
+                tx,
+                good.goodId,
+                item.quantity
+            );
+
+            if (updateResult.count !== 1) {
+                throw new ValidationError([
+                    `Good "${good.goodName}" no longer has enough available stock`
+                ]);
             }
 
             //додавання вартості товару до загальної суми

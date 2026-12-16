@@ -88,7 +88,7 @@ describe("updateCustomerEmail", () => {
 
         expect(result.customerId).toBe(customerId);
         expect(result.email).toBe(updateInput.newEmail);
-
+        expect(result).not.toHaveProperty("passwordHash");
         //перевірка, що зміни збереглися в бд
         const savedCustomer = await prisma.customer.findUnique({
             where: { customerId }
@@ -155,6 +155,7 @@ describe("updateCustomerEmail", () => {
 
         expect(result.customerId).toBe(customerId);
         expect(result.email).toBe(originalEmail);
+        expect(result).not.toHaveProperty("passwordHash");
     });
 
     it("does not update email if customer was modified", async () => {

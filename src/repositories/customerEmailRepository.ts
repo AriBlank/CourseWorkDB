@@ -8,6 +8,16 @@ export function findCustomerById(
     return tx.customer.findUnique({
         where: {
             customerId
+        },
+        select:{
+            customerId: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true
         }
     });
 }
@@ -20,6 +30,9 @@ export function findCustomerByEmail(
     return tx.customer.findUnique({
         where: {
             email
+        },
+        select:{
+            customerId:true
         }
     });
 }
