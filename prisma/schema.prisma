@@ -49,6 +49,7 @@ model Good {
   goodDescription   String?  @db.Text
   goodQuantity      Int      @default(0)
   goodStatus        String   @default("Out of Stock") @db.VarChar(30)
+  isDeleted         Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
