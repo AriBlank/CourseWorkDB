@@ -48,3 +48,26 @@ export function updateGoodIfUnchanged(
     data,
   });
 }
+
+export function findGoodsPage(
+  tx: Prisma.TransactionClient,
+  categoryId: number,
+  skip: number,
+  take: number,
+) {
+  return tx.good.findMany({
+    where: { categoryId },
+    orderBy: [{ goodPrice: "desc" }, { goodId: "asc" }],
+    skip,
+    take,
+  });
+}
+
+export function countGoodsInCategory(
+  tx: Prisma.TransactionClient, 
+  categoryId: number,
+) {
+  return tx.good.count({ 
+    where: { categoryId } 
+  });
+}
