@@ -67,3 +67,21 @@ export function validateListCustomerOrdersInput(
 
     return { customerId, page, pageSize };
 }
+
+export interface TopGoodsInput {
+  topN?: number;
+}
+
+export interface ValidTopGoodsInput {
+  topN: number;
+}
+
+export function validateTopGoodsInput(input: TopGoodsInput): ValidTopGoodsInput {
+  const topN = input.topN ?? 3;
+
+  if (!Number.isInteger(topN) || topN < 1 || topN > 10) {
+    throw new ValidationError(["topN must be an integer from 1 to 10"]);
+  }
+
+  return { topN };
+}
