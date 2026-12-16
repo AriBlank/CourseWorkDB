@@ -44,3 +44,17 @@ export class CustomerInactiveError extends AppError {
         super(`Customer "${customerId}" is inactive`);
     }
 }
+
+//одночасно змінюють дані про одного корисутвача
+export class CustomerConcurrentUpdateError extends AppError {
+    constructor(customerId: number) {
+        super(`Customer ${customerId} was modified concurrently. Please try again.`);
+    }
+}
+
+//email вже використовується іншим покупцем
+export class DuplicateCustomerEmailError extends AppError {
+    constructor(email: string) {
+        super(`Email "${email}" is already used by another customer`);
+    }
+}
