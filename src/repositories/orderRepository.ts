@@ -40,3 +40,40 @@ export function deleteOrderIfCancelled(
     where: { orderId, orderStatus: "Cancelled" },
   });
 }
+
+// Чи існує клієнт
+export function findCustomerById(
+    tx: Prisma.TransactionClient,
+    customerId: number,
+) {
+  return tx.customer.findUnique({
+    where: { customerId },
+    select: { customerId: true },
+  });
+}
+
+// Сторінка замовлень клієнта разом із платежами, найновіші першими
+export function findCustomerOrdersPage(
+    tx: Prisma.TransactionClient,
+    customerId: number,
+    skip: number,
+    take: number,
+) {
+  return tx.order.findMany({
+    where: { customerId },
+    include: { payments: { orderBy: [{ paymentDate: "asc" }, { paymentId: "asc" }] } },
+    orderBy: [{ orderDate: "desc" }, { orderId: "desc" }],
+    skip,
+    take,
+  });
+}
+
+// Загальна кількість замовлень клієнта
+export function countCustomerOrders(
+    tx: Prisma.TransactionClient,
+    customerId: number,
+) {
+  return tx.order.count({
+    where: { customerId },
+  });
+}

@@ -1,12 +1,16 @@
 import { prisma } from "../db";
 import { NotFoundError, OrderNotDeletableError } from "../errors";
 import {
+  countCustomerOrders,
   countOrderItems,
   deleteOrderIfCancelled,
   deletePaymentsOfOrder,
+  findCustomerById,
+  findCustomerOrdersPage,
   findOrderWithPayments,
 } from "../repositories/orderRepository";
 import { type DeleteOrderInput, validateDeleteOrderInput } from "../validators/orderValidator";
+import { type ListCustomerOrdersInput, validateListCustomerOrdersInput } from "../validators/queryValidator";
 
 export async function deleteCancelledOrder(input: DeleteOrderInput) {
   // 1. Валідація до транзакції
@@ -48,6 +52,35 @@ export async function deleteCancelledOrder(input: DeleteOrderInput) {
       orderId: data.orderId,
       deletedItems: itemsCount,
       deletedPayments: deletedPayments.count,
+    };
+  });
+}
+
+export async function listCustomerOrders(input: ListCustomerOrdersInput) {
+  // 1. Валідація до транзакції
+  const data = validateListCustomerOrdersInput(input);
+
+  return prisma.$transaction(async (tx) => {
+    // 2. Чи існує клієнт?
+    const customer = await findCustomerById(tx, data.customerId);
+    if (!customer) {
+      throw new NotFoundError(`Customer ${data.customerId} not found`);
+    }
+
+    // 3. Скільки замовлень пропустити
+    const skip = (data.page - 1) * data.pageSize;
+
+    // 4. Сторінка замовлень і загальна кількість
+    const items = await findCustomerOrdersPage(tx, data.customerId, skip, data.pageSize);
+    const total = await countCustomerOrders(tx, data.customerId);
+
+    // 5. Результат
+    return {
+      items,
+      total,
+      page: data.page,
+      pageSize: data.pageSize,
+      totalPages: Math.ceil(total / data.pageSize),
     };
   });
 }

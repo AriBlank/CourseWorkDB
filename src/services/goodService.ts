@@ -53,7 +53,7 @@ export async function updateGood(input: UpdateGoodInput) {
   return prisma.$transaction(async (tx) => {
     // чи існує товар
     const current = await findGoodById(tx, data.goodId);
-    if (!current) {
+    if (!current || current.isDeleted) {
       throw new NotFoundError(`Good ${data.goodId} not found`);
     }
 
