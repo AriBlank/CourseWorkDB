@@ -2,13 +2,17 @@
   "name": "coursework",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
-"scripts": {
-  "test": "vitest run",
-  "test:unit": "vitest run tests/unit",
-  "test:integration": "vitest run tests/integration",
-  "test:db:migrate": "DATABASE_URL=\"postgresql://postgres:postgres@localhost:5433/shop_test?schema=public\" prisma migrate deploy"
-},
+  "main": "src/main.ts",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "seed": "prisma db seed",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "test:db:migrate": "DATABASE_URL=\"postgresql://postgres:postgres@localhost:5433/shop_test?schema=public\" prisma migrate deploy"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -16,6 +20,7 @@
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
