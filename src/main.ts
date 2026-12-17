@@ -4,6 +4,13 @@ import { createGoodWithCategory, listGoodsByCategory, updateGood } from "./servi
 import { deleteCancelledOrder, listCustomerOrders } from "./services/orderService";
 import { getTopGoodsByCategory } from "./services/analyticsService";
 
+import { getActiveCustomers } from "./services/customerQueryService";
+import { getLeastPurchasedGoods } from "./services/goodPopularityService";
+import { getGoodsSortedByPrice } from "./services/goodQueryService";
+import { updateCustomerEmail } from "./services/customerEmailService";
+import { softDeleteGoodById } from "./services/goodSoftDeleteService";
+import { createOrderWithPayment } from "./services/orderPaymentService";
+
 const DEMO_GOOD_PREFIX = "Demo good ";
 const DEMO_CATEGORY = "Demo category";
 
@@ -40,6 +47,8 @@ async function cleanupDemoData() {
 
 async function main() {
   await cleanupDemoData();
+
+   let demoOrderId: number | undefined;  
 
   const goodName = `${DEMO_GOOD_PREFIX}${Date.now()}`;
 
@@ -91,7 +100,9 @@ async function main() {
   }
 
   // select orders of a customer with payments
-  const customer = await prisma.customer.findFirst({ orderBy: { customerId: "asc" } });
+  const customer = await prisma.customer.findFirst({ 
+    where: { isActive: true },
+    orderBy: { customerId: "asc" } });
   if (customer) {
     await step(`4. Orders of customer ${customer.customerId} (page 1, size 3)`, () =>
       listCustomerOrders({ customerId: customer.customerId, page: 1, pageSize: 3 }),
@@ -126,6 +137,92 @@ async function main() {
     );
   }
 
+
+  // 7. Goods sorted by price
+  await step("7. Goods sorted by price", () =>
+    getGoodsSortedByPrice({ page: 1, pageSize: 5 }),
+  );
+
+  // 8. Active customers with orders
+  await step("8. Active customers with orders", () =>
+    getActiveCustomers({ page: 1, pageSize: 5 }),
+  );
+
+  // 9. Least purchased and never purchased goods
+  await step("9. Least purchased goods", () =>
+    getLeastPurchasedGoods(),
+  );
+  // 10. Create order with payment
+  if (created && customer) {
+    const demoOrder = await step("10. Create order with payment", () =>
+      createOrderWithPayment({
+        customerId: customer.customerId,
+        orderDeliveryPlace: "Kyiv, Demo street 1",
+        paymentMethod: "Card",
+        items: [
+          {
+            goodId: created.goodId,
+            quantity: 1,
+          },
+        ],
+      }),
+    );
+
+    if (demoOrder) {
+      demoOrderId = demoOrder.orderId;
+    }
+  }
+
+  // 11. Update customer email
+  if (customer) {
+    const originalEmail = customer.email;
+    const demoEmail = `demo-${Date.now()}@example.com`;
+
+    await step(`11. Update email of customer ${customer.customerId}`, async () => {
+      let wasUpdated = false;
+
+      try {
+        const updatedCustomer = await updateCustomerEmail({
+          customerId: customer.customerId,
+          newEmail: demoEmail,
+        });
+
+        wasUpdated = true;
+
+        return updatedCustomer;
+      } finally {
+        // restore original email
+        if (wasUpdated) {
+          await updateCustomerEmail({
+            customerId: customer.customerId,
+            newEmail: originalEmail,
+          });
+        }
+      }
+    });
+  }
+
+  // 12. Soft delete demo good
+  if (created) {
+    await step(`12. Soft delete good ${created.goodId}`, () =>
+      softDeleteGoodById({ goodId: created.goodId }),
+    );
+  }
+
+  // cleanup demo order
+  if (demoOrderId !== undefined) {
+    await prisma.orderItem.deleteMany({
+      where: { orderId: demoOrderId },
+    });
+
+    await prisma.payment.deleteMany({
+      where: { orderId: demoOrderId },
+    });
+
+    await prisma.order.deleteMany({
+      where: { orderId: demoOrderId },
+    });
+  }
   await cleanupDemoData();
 }
 
