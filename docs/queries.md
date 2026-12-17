@@ -54,3 +54,10 @@ ORDER BY ps.total_quantity;
 ## **Поза обсягом**
 
 Запит враховує усі записи з order_items незалежно від статусу самого замовлення. Замовлення зі статусом "Скасовано" також потрапляють під розрахунок
+
+## Приклад виводу
+| goodId | goodName | total_quantity | purchase_status |
+|--------|----------|----------------|-----------------|
+| 42 | Demo good 1797519969351 | 0 | Never purchased |
+| 14 | Samsung Galaxy Buds2 | 4 | Least purchased |
+| 20 | Електрочайник Philips | 4 | Least purchased |
