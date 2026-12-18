@@ -74,24 +74,23 @@ export async function updateGood(input: UpdateGoodInput) {
 }
 
 export async function listGoodsByCategory(input: ListGoodsInput) {
-  // 1. Валідація до транзакції
+  // валідація
   const data = validateListGoodsInput(input);
 
   return prisma.$transaction(async (tx) => {
-    // 2. Чи існує категорія?
+    // чи існує категорія?
     const category = await findCategory(tx, data.categoryId);
     if (!category) {
       throw new NotFoundError(`Category ${data.categoryId} not found`);
     }
 
-    // 3. Скільки товарів пропустити
+    // скільки товарів пропустити
     const skip = (data.page - 1) * data.pageSize;
 
-    // 4. Сторінка товарів і загальна кількість
+    // сторінка товарів і загальна кількість
     const items = await findGoodsPage(tx, data.categoryId, skip, data.pageSize);
     const total = await countGoodsInCategory(tx, data.categoryId);
 
-    // 5. Результат
     return {
       items,
       total,

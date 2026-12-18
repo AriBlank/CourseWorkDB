@@ -57,24 +57,23 @@ export async function deleteCancelledOrder(input: DeleteOrderInput) {
 }
 
 export async function listCustomerOrders(input: ListCustomerOrdersInput) {
-  // 1. Валідація до транзакції
+  // валідація
   const data = validateListCustomerOrdersInput(input);
 
   return prisma.$transaction(async (tx) => {
-    // 2. Чи існує клієнт?
+    // чи існує клієнт?
     const customer = await findCustomerById(tx, data.customerId);
     if (!customer) {
       throw new NotFoundError(`Customer ${data.customerId} not found`);
     }
 
-    // 3. Скільки замовлень пропустити
+    // скільки замовлень пропустити
     const skip = (data.page - 1) * data.pageSize;
 
-    // 4. Сторінка замовлень і загальна кількість
+    // сторінка замовлень і загальна кількість
     const items = await findCustomerOrdersPage(tx, data.customerId, skip, data.pageSize);
     const total = await countCustomerOrders(tx, data.customerId);
 
-    // 5. Результат
     return {
       items,
       total,
