@@ -16,6 +16,8 @@
 
 ## Технологічний стек
 
+**Середовище виконання:** Node.js 22
+
 **Мова програмування:** TypeScript (version 7.0.2)
 
 **ORM (Object-Relational Mapping):** Prisma ORM 7.10.1
@@ -28,40 +30,81 @@
 
 ## Інструкція з налаштування
 
+Потрібні: Node.js 22, Docker та Docker Compose.
+
 1. Клонуйте репозиторій та перейдіть до папки проєкту:  
 `git clone <repository-url>`  
 `cd <repository name>`
-2. Встановлення залежностей:  
+2. Встановіть залежності:  
 `npm install`
-3. Налаштування зміних середовища:  
-    Створіть файл .env у кореневій папці проєкту та вкажіть параметри підключення до БД: 
-    `POSTGRES_USER=postgres`  
-    `POSTGRES_PASSWORD=postgres`  
-    `POSTGRES_DB=shop`  
-    `DATABASE_URL="postgresql://postgres@localhost:5433/shop?schema=public"` 
-4. Запустіть контейнер PostgreSQL за допомогою Docker Compose:  
-    `docker compose up -d db`  
-    Перевірте стан контейнера:  
-    `docker compose ps`
-5. Застосуйте всі міграції Prisma до БД:  
-    `npx prisma migrate deploy`
-6. Для додавання початкових даних до бази даних виконайте:  
-    `npm run seed`
-7. Зберіть Docker-образ додатку та запустіть усі сервіси:  
-    `docker compose up -d --build`
-8. Перевірка роботи:
-    - Для перегляду стану контейнерів:  
-    `docker compose ps`
-    - Для перегляду журналів роботи додатку:  
-    `docker compose logs app`
-    - Для запуску автоматизованих тестів:  
-    `npm test`
-    - Для запуску конкретного теста:  
-    `npm.cmd vitest run <path_to_test>`
-    - Для перевірки TypeScript:  
-    `docker compose typecheck`
+3. Налаштуйте змінні середовища. Скопіюйте шаблон і за потреби змініть значення:  
+`cp .env.example .env`  
+(у Windows PowerShell: `Copy-Item .env.example .env`)  
+У `.env` задаються `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (використовує docker-compose) та `DATABASE_URL` (використовує застосунок і Prisma), наприклад:  
+`DATABASE_URL="postgresql://postgres:postgres@localhost:5433/shop?schema=public"`  
+Файл `.env` не потрапляє до репозиторію.
+4. Створіть файл `.env.test` для інтеграційних тестів (окрема база `shop_test`, щоб тести не чіпали основні дані):  
+`DATABASE_URL="postgresql://postgres:postgres@localhost:5433/shop_test?schema=public"`
+5. Запустіть контейнер PostgreSQL за допомогою Docker Compose:  
+`docker compose up -d db`  
+Перевірте стан контейнера (має бути `healthy`):  
+`docker compose ps`  
+При першому запуску створюються бази `shop` та `shop_test` (скрипт у `docker/initdb`).
+6. Застосуйте міграції до основної бази:  
+`npx prisma migrate deploy`
+7. Додайте початкові дані (категорії, товари, покупці, замовлення, відгуки):  
+`npm run seed`
+8. Застосуйте міграції до тестової бази (потрібно один раз перед запуском тестів):  
+`npm run test:db:migrate`  
+(у Windows PowerShell команду з `package.json` потрібно виконати так:  
+`$env:DATABASE_URL="postgresql://postgres:postgres@localhost:5433/shop_test?schema=public"; npx prisma migrate deploy`)
+
+## Запуск застосунку
+
+- Локально, демонстраційний скрипт:  
+`npm start`
+- У Docker (збирає образ застосунку, чекає готовності бази, застосовує міграції та запускає демонстраційний скрипт):  
+`docker compose up --build`  
+Перегляд журналу застосунку: `docker compose logs app`. Після виконання демонстраційного скрипту контейнер `app` завершується, це нормально.
+
+## Запуск тестів
+
+- Усі тести:  
+`npm test`
+- Лише unit-тести:  
+`npm run test:unit`
+- Лише інтеграційні тести:  
+`npm run test:integration`
+- Конкретний файл:  
+`npx vitest run tests/integration/listGoodsByCategory.test.ts`
+- Покриття коду тестами:  
+`npm run test:coverage`
+- Перевірка типів TypeScript:  
+`npm run typecheck`
 
 ## Огляд структури проєкту
+
+```
+.
+├── prisma/            схема бази, міграції, seed.ts
+├── src/
+│   ├── validators/    перевірка вхідних даних
+│   ├── services/      бізнес-логіка та транзакції
+│   ├── repositories/  запити до бази
+│   ├── db.ts          підключення до PostgreSQL
+│   ├── errors.ts      класи помилок
+│   └── main.ts        демонстраційний скрипт
+├── tests/
+│   ├── unit/          тести валідаторів
+│   └── integration/   тести сценаріїв на реальній базі
+├── docs/              schema.md, queries.md
+├── docker/initdb/     створення тестової бази
+├── Dockerfile
+├── docker-compose.yml
+└── CONTRIBUTIONS.md   внесок кожного учасника
+```
+
+Застосунок має три шари. **Валідатор** перевіряє вхідні дані без звернення до бази й кидає `ValidationError`. **Сервіс** відкриває транзакцію (`prisma.$transaction`), перевіряє бізнес-правила й викликає репозиторії. **Репозиторій** містить по одному запиту до бази на функцію. Якщо всередині транзакції виникає помилка, всі зміни скасовуються (ROLLBACK).
 
 ## Призначення основних каталогів і файлів
 
@@ -72,9 +115,9 @@
 - **src/db.ts** налаштовує підключення до PostgreSQL та створює екземпляр Prisma Client.
 - **src/errors.ts** містить класи помилок, які використовуються в різних сценаріях.
 - **src/main.ts** точка входу демонстраційного скрипту, який запускає реалізовані сценарії та виводить результати їх виконання.
-- **tests/unit/** містить модульні тести для перевірки взаємодії сервісів із базою даних.
-- **tests/integration/** містить інтеграційні тести для перевірки взаємодії сервісів із базою даних.
-- **docs/** містить документацію та опис SQL-запитів.
+- **tests/unit/** містить модульні тести валідаторів вхідних даних (без бази даних).
+- **tests/integration/** містить інтеграційні тести сценаріїв і запитів на окремій тестовій базі `shop_test`, зокрема перевірку відкату транзакцій.
+- **docs/** містить опис схеми бази даних (`schema.md`) та аналітичних запитів (`queries.md`).
 - **docker/** містить файли початкової ініціалізації бази даних.
 - **generated/prisma/** містить згенерований Prisma Client.
 
@@ -83,7 +126,7 @@
 Для демонстрації реалізованих сценаріїв використовується файл `src/main.ts`.
 
 Для запуску демонстраційного скрипту:  
-`npm.cmd start`
+`npm start`
 
 ```
 === 1. Create a good with its category
@@ -133,3 +176,9 @@
   "updatedAt": "2026-12-18T08:45:36.232Z"
 }
 ```
+
+## Документація
+
+- [docs/schema.md](docs/schema.md): схема бази даних, ER-діаграма, проєктні рішення.
+- [docs/queries.md](docs/queries.md): опис запитів, особливо аналітичних.
+- [CONTRIBUTIONS.md](CONTRIBUTIONS.md): внесок кожного учасника.
